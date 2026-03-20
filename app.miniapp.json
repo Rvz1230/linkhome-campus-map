@@ -1,0 +1,18 @@
+{
+  "pages": [
+    "pages/home/index",
+    "pages/map/index",
+    "pages/search/index",
+    "pages/detail/index",
+    "pages/apply/index",
+    "pages/apply-success/index",
+    "pages/mine/index",
+    "pages/my-signups/index",
+    "pages/message-settings/index"
+  ],
+  "window": {
+    "navigationStyle": "custom",
+    "backgroundColor": "#f7f9fc",
+    "backgroundTextStyle": "dark"
+  }
+}

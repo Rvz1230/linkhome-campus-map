@@ -1,0 +1,33 @@
+{
+  "name": "linkhome-uniapp",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@10.32.1",
+  "description": "LinkHome uni-app scaffold powered by Vue 3, TypeScript, Pinia, and mock-driven services.",
+  "scripts": {
+    "dev:h5": "uni -p h5",
+    "dev:mp-weixin": "uni -p mp-weixin",
+    "dev:mp-weixin:sync": "node scripts/sync-wechat-config.mjs --mode dev",
+    "build:h5": "uni build -p h5",
+    "build:mp-weixin": "uni build -p mp-weixin && pnpm run sync:wechat:build",
+    "postinstall": "node scripts/patch-uni-mp-weixin.mjs",
+    "type-check": "vue-tsc --noEmit",
+    "sync:wechat": "node scripts/sync-wechat-config.mjs",
+    "sync:wechat:build": "node scripts/sync-wechat-config.mjs --mode build"
+  },
+  "dependencies": {
+    "@dcloudio/uni-app": "3.0.0-alpha-5000320260310001",
+    "@dcloudio/uni-h5": "3.0.0-alpha-5000320260310001",
+    "@dcloudio/uni-mp-weixin": "3.0.0-alpha-5000320260310001",
+    "pinia": "^3.0.3",
+    "vue": "^3.5.13"
+  },
+  "devDependencies": {
+    "@types/node": "^24.6.1",
+    "@dcloudio/types": "latest",
+    "@dcloudio/vite-plugin-uni": "3.0.0-alpha-5000320260310001",
+    "typescript": "^5.8.2",
+    "vite": "5.2.8",
+    "vue-tsc": "^3.0.7"
+  }
+}

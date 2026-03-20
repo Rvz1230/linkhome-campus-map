@@ -1,0 +1,19 @@
+{
+  "name": "LinkHome",
+  "appid": "__UNI__LINKHOME",
+  "description": "邻聚微信小程序 uni-app 工程骨架",
+  "versionName": "0.1.0",
+  "versionCode": 100,
+  "transformPx": false,
+  "mp-weixin": {
+    "appid": "wx435ee734931867c2",
+    "setting": {
+      "urlCheck": false,
+      "es6": true,
+      "enhance": true,
+      "postcss": true,
+      "minified": false
+    },
+    "usingComponents": true
+  }
+}

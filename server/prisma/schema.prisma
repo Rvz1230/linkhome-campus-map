@@ -1,0 +1,130 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ActivityStatus {
+  OPENING
+  UPCOMING
+  LIMITED
+}
+
+enum SignupStatus {
+  PENDING
+  APPROVED
+  COMPLETED
+}
+
+enum MessageSettingKey {
+  ACTIVITY_START
+  REVIEW_STATUS
+  FRIEND_MATCH
+}
+
+model User {
+  id           String   @id @default(cuid())
+  wechatOpenId String?  @unique
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  profile         UserProfile?
+  signups         Signup[]
+  messageSettings UserMessageSetting[]
+}
+
+model UserProfile {
+  id                String   @id @default(cuid())
+  userId            String   @unique
+  nickname          String
+  realName          String?
+  phone             String?
+  campus            String?
+  emergencyContact  String?
+  defaultSignupNote String?
+  city              String?
+  tagline           String?
+  avatarText        String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Activity {
+  id            String         @id @default(cuid())
+  title         String
+  summary       String
+  organizerName String
+  district      String
+  locationName  String
+  latitude      Float
+  longitude     Float
+  distanceKm    Float
+  startLabel    String
+  signupCount   Int            @default(0)
+  status        ActivityStatus
+  accentColor   String?
+  feeText       String?
+  seatsTotal    Int?
+  seatsLeft     Int?
+  hostNote      String?
+  highlights    String[]
+  agendaItems   String[]
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  tags      ActivityTag[]
+  schedules ActivitySchedule[]
+  signups   Signup[]
+}
+
+model ActivityTag {
+  id         String @id @default(cuid())
+  activityId String
+  tagName    String
+
+  activity Activity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+}
+
+model ActivitySchedule {
+  id           String   @id @default(cuid())
+  activityId   String
+  startAt      DateTime
+  displayLabel String
+
+  activity Activity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+}
+
+model Signup {
+  id               String       @id @default(cuid())
+  activityId       String
+  userId           String
+  name             String
+  phone            String
+  campus           String?
+  emergencyContact String?
+  note             String?
+  status           SignupStatus @default(PENDING)
+  submittedAt      DateTime     @default(now())
+
+  activity Activity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([activityId, userId])
+}
+
+model UserMessageSetting {
+  id         String            @id @default(cuid())
+  userId     String
+  settingKey MessageSettingKey
+  enabled    Boolean           @default(false)
+  updatedAt  DateTime          @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, settingKey])
+}
