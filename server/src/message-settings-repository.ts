@@ -1,5 +1,6 @@
 import type { MessageSetting } from './domain.js'
 import { prisma } from './prisma.js'
+import { ensureUserIsNotBanned } from './governance-repository.js'
 
 const settingKeyToDatabaseMap: Record<string, 'ACTIVITY_START' | 'REVIEW_STATUS' | 'FRIEND_MATCH'> = {
   'activity-start': 'ACTIVITY_START',
@@ -61,6 +62,17 @@ export async function saveMessageSettingsByUserId(
 ): Promise<MessageSetting[]> {
   // 这类“配置型数据”适合做成 upsert：
   // 有记录就更新，没有记录就补建，不需要前端关心记录是否已存在。
+  await prisma.user.upsert({
+    where: {
+      id: userId,
+    },
+    update: {},
+    create: {
+      id: userId,
+    },
+  })
+  await ensureUserIsNotBanned(userId)
+
   await prisma.$transaction(
     settings.map((item) =>
       prisma.userMessageSetting.upsert({

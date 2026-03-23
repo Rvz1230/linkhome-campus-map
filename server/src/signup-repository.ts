@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client'
 import { prisma } from './prisma.js'
 import { AppError } from './errors.js'
+import { ensureUserIsNotBanned } from './governance-repository.js'
 import type { PaginatedData, SignupPayload, SignupRecord, SignupStatus } from './domain.js'
 
 const signupStatusMap: Record<string, SignupStatus> = {
@@ -66,7 +67,7 @@ export async function listSignupRecordsByUserId(userId: string): Promise<Paginat
 }
 
 export async function createSignupInDatabase(payload: SignupPayload, userId: string): Promise<SignupRecord> {
-  // 当前还没有接真实登录，所以先确保开发阶段的默认用户存在。
+  // 报名写路径仍兼容开发期兜底用户；真正的登录态现在优先走 Bearer token。
   await prisma.user.upsert({
     where: {
       id: userId,
@@ -76,12 +77,15 @@ export async function createSignupInDatabase(payload: SignupPayload, userId: str
       id: userId,
     },
   })
+  await ensureUserIsNotBanned(userId)
 
   try {
     return await prisma.$transaction(async (tx) => {
-      const activity = await tx.activity.findUnique({
+      const activity = await tx.activity.findFirst({
         where: {
           id: payload.activityId,
+          reviewStatus: 'APPROVED',
+          workflowStatus: 'ONLINE',
         },
         select: {
           id: true,

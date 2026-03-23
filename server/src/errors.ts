@@ -3,6 +3,7 @@ export type ApiErrorCode =
   | 'FORBIDDEN'
   | 'VALIDATION_ERROR'
   | 'ACTIVITY_NOT_FOUND'
+  | 'NOT_FOUND'
   | 'SIGNUP_CLOSED'
   | 'DUPLICATE_SIGNUP'
   | 'LOCATION_DENIED'

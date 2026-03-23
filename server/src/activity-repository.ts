@@ -93,6 +93,8 @@ export async function findActivitiesPage(params?: {
 
   // Prisma 查询条件在这里统一组装，避免路由层混入数据库细节。
   const where = {
+    reviewStatus: 'APPROVED' as const,
+    workflowStatus: 'ONLINE' as const,
     ...(keyword
       ? {
           OR: [
@@ -175,6 +177,10 @@ export async function findActivitiesPage(params?: {
 
 export async function findNearbyActivitiesForHome(limit = 20): Promise<ActivitySummary[]> {
   const items = await prisma.activity.findMany({
+    where: {
+      reviewStatus: 'APPROVED',
+      workflowStatus: 'ONLINE',
+    },
     include: {
       tags: {
         orderBy: {
@@ -226,6 +232,10 @@ export async function buildDatabaseFirstMapSnapshot(params: {
   const keyword = params.keyword?.trim().toLowerCase() || ''
 
   const items = await prisma.activity.findMany({
+    where: {
+      reviewStatus: 'APPROVED',
+      workflowStatus: 'ONLINE',
+    },
     include: {
       tags: {
         orderBy: {
@@ -344,6 +354,10 @@ export async function findActivityDetailById(activityId: string): Promise<Activi
   })
 
   if (!activity) {
+    return null
+  }
+
+  if (activity.reviewStatus !== 'APPROVED' || activity.workflowStatus !== 'ONLINE') {
     return null
   }
 

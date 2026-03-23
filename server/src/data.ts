@@ -82,14 +82,14 @@ const scenes = [
     id: 'scene-1',
     title: '附近热场',
     subtitle: '快速浏览 2km 内活动',
-    icon: '📍',
+    icon: 'MapPin',
     targetPath: '/pages/map/index',
   },
   {
     id: 'scene-2',
     title: '社团拼桌',
     subtitle: '适合第一次破冰',
-    icon: '🪑',
+    icon: 'UsersRound',
     targetPath: '/pages/search/index',
     query: {
       keyword: '社团',
@@ -99,7 +99,7 @@ const scenes = [
     id: 'scene-3',
     title: '运动搭子',
     subtitle: '一起约场地和时间',
-    icon: '🏸',
+    icon: 'Dumbbell',
     targetPath: '/pages/search/index',
     query: {
       keyword: '运动',
@@ -109,7 +109,7 @@ const scenes = [
     id: 'scene-4',
     title: '周末工作坊',
     subtitle: '半天完成一场主题活动',
-    icon: '🎨',
+    icon: 'NotebookText',
     targetPath: '/pages/search/index',
     query: {
       keyword: '工作坊',
@@ -573,10 +573,10 @@ export function mergeSignupRecordPages(
   mockPage: PaginatedData<SignupRecord>,
 ): PaginatedData<SignupRecord> {
   // 迁移期同时保留数据库记录和历史 mock 记录。
-  // 如果同一条记录已经同步进 mock，这里按 id 去重，避免前端看到重复项。
+  // 如果同一条记录在数据库和 mock 中都存在，优先保留数据库结果，避免旧 mock 状态覆盖新状态。
   const mergedMap = new Map<string, SignupRecord>()
 
-  for (const item of [...databasePage.items, ...mockPage.items]) {
+  for (const item of [...mockPage.items, ...databasePage.items]) {
     mergedMap.set(item.id, item)
   }
 

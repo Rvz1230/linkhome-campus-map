@@ -19,6 +19,67 @@ enum SignupStatus {
   COMPLETED
 }
 
+enum CheckInStatus {
+  CHECKED_IN
+}
+
+enum UserRole {
+  STUDENT
+  PUBLISHER
+  ADMIN
+}
+
+enum UserAccountStatus {
+  ACTIVE
+  BANNED
+}
+
+enum ApplicationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum ReviewStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum ActivityWorkflowStatus {
+  DRAFT
+  PENDING_REVIEW
+  ONLINE
+  OFFLINE
+  REJECTED
+}
+
+enum AuditActionType {
+  USER_BANNED
+  USER_UNBANNED
+  IDENTITY_APPLICATION_SUBMITTED
+  IDENTITY_APPLICATION_REVIEWED
+  PUBLISHER_APPLICATION_SUBMITTED
+  PUBLISHER_APPLICATION_REVIEWED
+  ACTIVITY_CREATED
+  ACTIVITY_UPDATED
+  ACTIVITY_TAKEN_DOWN
+  ACTIVITY_RESTORED
+  ACTIVITY_DELETED
+  ACTIVITY_REVIEW_SUBMITTED
+  ACTIVITY_REVIEW_REVIEWED
+  CHECK_IN_RECORDED
+}
+
+enum AuditTargetType {
+  USER
+  ACTIVITY
+  IDENTITY_APPLICATION
+  PUBLISHER_APPLICATION
+  ACTIVITY_REVIEW
+  CHECK_IN_RECORD
+}
+
 enum MessageSettingKey {
   ACTIVITY_START
   REVIEW_STATUS
@@ -28,12 +89,45 @@ enum MessageSettingKey {
 model User {
   id           String   @id @default(cuid())
   wechatOpenId String?  @unique
+  role         UserRole @default(STUDENT)
+  accountStatus UserAccountStatus @default(ACTIVE)
+  bannedAt     DateTime?
+  bannedBy     String?
+  banReason    String?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  profile         UserProfile?
-  signups         Signup[]
-  messageSettings UserMessageSetting[]
+  profile                   UserProfile?
+  signups                   Signup[]
+  checkInRecords            CheckInRecord[] @relation("CheckInRecordOwner")
+  checkedInRecords          CheckInRecord[] @relation("CheckInRecordChecker")
+  messageSettings           UserMessageSetting[]
+  identityApplications      IdentityApplication[]
+  reviewedIdentityApplications IdentityApplication[] @relation("IdentityApplicationReviewer")
+  publisherApplications     PublisherApplication[]
+  reviewedPublisherApplications PublisherApplication[] @relation("PublisherApplicationReviewer")
+  publishedActivities       Activity[] @relation("ActivityPublisher")
+  activityReviews           ActivityReview[] @relation("ActivityReviewPublisher")
+  reviewedActivityReviews    ActivityReview[] @relation("ActivityReviewReviewer")
+  auditLogs                 AuditLog[] @relation("AuditLogActor")
+  authSessions              AuthSession[]
+
+  @@index([accountStatus, updatedAt])
+}
+
+model AuthSession {
+  id                    String   @id @default(cuid())
+  userId                String
+  refreshTokenHash      String   @unique
+  refreshTokenExpiresAt DateTime
+  revokedAt             DateTime?
+  revokedReason         String?
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt, refreshTokenExpiresAt])
 }
 
 model UserProfile {
@@ -55,31 +149,44 @@ model UserProfile {
 }
 
 model Activity {
-  id            String         @id @default(cuid())
-  title         String
-  summary       String
-  organizerName String
-  district      String
-  locationName  String
-  latitude      Float
-  longitude     Float
-  distanceKm    Float
-  startLabel    String
-  signupCount   Int            @default(0)
-  status        ActivityStatus
-  accentColor   String?
-  feeText       String?
-  seatsTotal    Int?
-  seatsLeft     Int?
-  hostNote      String?
-  highlights    String[]
-  agendaItems   String[]
-  createdAt     DateTime       @default(now())
-  updatedAt     DateTime       @updatedAt
+  id                    String         @id @default(cuid())
+  title                 String
+  summary               String
+  organizerName         String
+  district              String
+  locationName          String
+  latitude              Float
+  longitude             Float
+  distanceKm            Float
+  startLabel            String
+  signupCount           Int            @default(0)
+  status                ActivityStatus
+  workflowStatus        ActivityWorkflowStatus @default(ONLINE)
+  reviewStatus          ReviewStatus   @default(APPROVED)
+  publisherUserId       String?
+  publisherApplicationId String?
+  publishedAt           DateTime?
+  importSource          String?
+  accentColor           String?
+  feeText               String?
+  seatsTotal            Int?
+  seatsLeft             Int?
+  hostNote              String?
+  highlights            String[]
+  agendaItems           String[]
+  createdAt             DateTime       @default(now())
+  updatedAt             DateTime       @updatedAt
 
-  tags      ActivityTag[]
-  schedules ActivitySchedule[]
-  signups   Signup[]
+  publisherApplication  PublisherApplication? @relation(fields: [publisherApplicationId], references: [id], onDelete: SetNull)
+  publisher              User?                @relation("ActivityPublisher", fields: [publisherUserId], references: [id], onDelete: SetNull)
+  tags                   ActivityTag[]
+  schedules              ActivitySchedule[]
+  signups                Signup[]
+  checkInRecords         CheckInRecord[]
+  reviews                ActivityReview[]
+
+  @@index([publisherUserId, workflowStatus, updatedAt])
+  @@index([publisherApplicationId, workflowStatus, updatedAt])
 }
 
 model ActivityTag {
@@ -113,8 +220,30 @@ model Signup {
 
   activity Activity @relation(fields: [activityId], references: [id], onDelete: Cascade)
   user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  checkInRecord CheckInRecord?
 
   @@unique([activityId, userId])
+}
+
+model CheckInRecord {
+  id          String        @id @default(cuid())
+  activityId  String
+  signupId    String        @unique
+  userId      String
+  checkedInBy String?
+  status      CheckInStatus @default(CHECKED_IN)
+  checkedAt   DateTime      @default(now())
+  source      String
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  activity Activity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+  signup   Signup   @relation(fields: [signupId], references: [id], onDelete: Cascade)
+  user     User     @relation("CheckInRecordOwner", fields: [userId], references: [id], onDelete: Cascade)
+  checker  User?    @relation("CheckInRecordChecker", fields: [checkedInBy], references: [id], onDelete: SetNull)
+
+  @@index([activityId, checkedAt])
+  @@index([userId, checkedAt])
 }
 
 model UserMessageSetting {
@@ -127,4 +256,86 @@ model UserMessageSetting {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, settingKey])
+}
+
+model IdentityApplication {
+  id              String            @id @default(cuid())
+  userId          String
+  status          ApplicationStatus @default(PENDING)
+  institutionName String
+  identityType    String
+  credentialType  String
+  credentialValue String
+  attachments     String[]
+  reviewedBy      String?
+  reviewedAt      DateTime?
+  rejectReason    String?
+  submittedAt     DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  user     User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reviewer User? @relation("IdentityApplicationReviewer", fields: [reviewedBy], references: [id], onDelete: SetNull)
+
+  @@index([userId, status, submittedAt])
+}
+
+model PublisherApplication {
+  id               String            @id @default(cuid())
+  userId           String
+  status           ApplicationStatus @default(PENDING)
+  subjectType      String
+  subjectName      String
+  organizationName String
+  materials        String[]
+  publishQuota     Int               @default(0)
+  reviewedBy       String?
+  reviewedAt       DateTime?
+  rejectReason     String?
+  submittedAt      DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+
+  user     User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reviewer User? @relation("PublisherApplicationReviewer", fields: [reviewedBy], references: [id], onDelete: SetNull)
+  activities Activity[]
+
+  @@index([userId, status, submittedAt])
+}
+
+model ActivityReview {
+  id             String       @id @default(cuid())
+  activityId     String
+  publisherUserId String
+  reviewType     String
+  status         ReviewStatus @default(PENDING)
+  payload        Json
+  reviewedBy     String?
+  reviewedAt     DateTime?
+  rejectReason   String?
+  submittedAt    DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  activity Activity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+  publisher User    @relation("ActivityReviewPublisher", fields: [publisherUserId], references: [id], onDelete: Cascade)
+  reviewer  User?   @relation("ActivityReviewReviewer", fields: [reviewedBy], references: [id], onDelete: SetNull)
+
+  @@index([activityId, status, submittedAt])
+  @@index([publisherUserId, status, submittedAt])
+}
+
+model AuditLog {
+  id            String          @id @default(cuid())
+  actorUserId   String
+  actorRole     UserRole
+  actionType    AuditActionType
+  targetType    AuditTargetType
+  targetId      String
+  beforeSnapshot Json?
+  afterSnapshot  Json?
+  traceId       String
+  createdAt     DateTime        @default(now())
+
+  actor User @relation("AuditLogActor", fields: [actorUserId], references: [id], onDelete: Restrict)
+
+  @@index([targetType, targetId, createdAt])
+  @@index([actorUserId, createdAt])
 }

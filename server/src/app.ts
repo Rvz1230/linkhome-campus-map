@@ -10,6 +10,7 @@ import {
   applySignupRecordToMockState,
   buildUserProfileFromBase,
   createSignup,
+  activities,
   getActivityDetail,
   getHomeBundle,
   getMockMapSuggestions,
@@ -23,13 +24,14 @@ import {
   mergeSignupRecordPages,
   updateMessageSettings,
 } from './data.js'
-import { serverConfig } from './config.js'
 import { listMessageSettingsByUserId, saveMessageSettingsByUserId } from './message-settings-repository.js'
+import { registerV2Routes } from './v2-routes.js'
 import { sendError, sendSuccess } from './response.js'
 import { createSignupInDatabase, listSignupRecordsByUserId } from './signup-repository.js'
 import { reverseGeocodeByTencent, searchSuggestionsByTencent } from './tencent-location.js'
 import { findSignupDraftByUserId, findUserProfileBaseByUserId } from './user-repository.js'
 import { parseSignupPayload } from './validators.js'
+import { resolveCurrentUserId } from './session.js'
 
 export function createApp() {
   const app = Fastify({
@@ -173,15 +175,16 @@ export function createApp() {
     }
 
     try {
-      // 列表查询已经开始迁到数据库；如果数据库暂时不可用，
-      // 这里仍然回退到原有 mock 数据，保证联调不断。
+      // 列表查询已经开始迁到数据库。
+      // 只有“数据库还没种出数据”时才回退 mock；一旦用户已经带了筛选条件，
+      // 就尊重数据库的空结果，避免旧的演示数据伪装成筛选命中。
       const databasePage = await findActivitiesPage(params)
-
-      return sendSuccess(
-        request,
-        reply,
-        databasePage.pagination.total > 0 ? databasePage : listActivities(params),
+      const hasActivityFilters = Boolean(
+        query.keyword?.trim() || query.status?.trim() || query.district?.trim(),
       )
+      const shouldFallbackToMock = databasePage.pagination.total === 0 && !hasActivityFilters
+
+      return sendSuccess(request, reply, shouldFallbackToMock ? listActivities(params) : databasePage)
     } catch {
       return sendSuccess(request, reply, listActivities(params))
     }
@@ -194,17 +197,32 @@ export function createApp() {
       throw new AppError('VALIDATION_ERROR', '缺少 activityId', 400)
     }
 
+    const canFallbackToMock = activities.some((item) => item.id === params.activityId)
+
     try {
       // 详情页优先走数据库回源，这样前端能逐步脱离内存假数据。
+      // 只有当前内存里的演示活动才允许回退 mock，真实数据库活动找不到就直接 404。
       const activityFromDatabase = await findActivityDetailById(params.activityId)
 
-      return sendSuccess(
-        request,
-        reply,
-        activityFromDatabase ?? getActivityDetail(params.activityId),
-      )
-    } catch {
-      return sendSuccess(request, reply, getActivityDetail(params.activityId))
+      if (activityFromDatabase) {
+        return sendSuccess(request, reply, activityFromDatabase)
+      }
+
+      if (canFallbackToMock) {
+        return sendSuccess(request, reply, getActivityDetail(params.activityId))
+      }
+
+      throw new AppError('ACTIVITY_NOT_FOUND', '活动不存在或已下线', 404)
+    } catch (error) {
+      if (error instanceof AppError) {
+        throw error
+      }
+
+      if (canFallbackToMock) {
+        return sendSuccess(request, reply, getActivityDetail(params.activityId))
+      }
+
+      throw error
     }
   })
 
@@ -212,9 +230,14 @@ export function createApp() {
     try {
       // 报名草稿开始优先从数据库中的用户默认资料生成，
       // 如果数据库还没准备好，再回退到原来的 mock 草稿。
-      const draft = await findSignupDraftByUserId(serverConfig.defaultUserId)
+      const currentUserId = await resolveCurrentUserId(request)
+      const draft = await findSignupDraftByUserId(currentUserId)
       return sendSuccess(request, reply, draft ?? getSignupDraft())
-    } catch {
+    } catch (error) {
+      if (error instanceof AppError) {
+        throw error
+      }
+
       return sendSuccess(request, reply, getSignupDraft())
     }
   })
@@ -225,7 +248,8 @@ export function createApp() {
     try {
       // 报名提交是第一条数据库写路径。
       // 写库成功后，再同步更新当前 mock 状态，保证未迁移页面也能看到结果。
-      const record = await createSignupInDatabase(payload, serverConfig.defaultUserId)
+      const currentUserId = await resolveCurrentUserId(request)
+      const record = await createSignupInDatabase(payload, currentUserId)
       applySignupRecordToMockState(record)
       return sendSuccess(request, reply, record)
     } catch (error) {
@@ -241,9 +265,14 @@ export function createApp() {
     try {
       // 我的报名开始优先读数据库。
       // 但为了保留当前演示数据，这里会把数据库结果和 mock 历史记录做一次过渡期合并。
-      const databasePage = await listSignupRecordsByUserId(serverConfig.defaultUserId)
+      const currentUserId = await resolveCurrentUserId(request)
+      const databasePage = await listSignupRecordsByUserId(currentUserId)
       return sendSuccess(request, reply, mergeSignupRecordPages(databasePage, listSignupRecords()))
-    } catch {
+    } catch (error) {
+      if (error instanceof AppError) {
+        throw error
+      }
+
       return sendSuccess(request, reply, listSignupRecords())
     }
   })
@@ -251,9 +280,10 @@ export function createApp() {
   app.get('/api/v1/me/profile', async (request, reply) => {
     try {
       // 我的资料先迁基础资料字段，统计字段继续根据当前可见报名记录来算。
+      const currentUserId = await resolveCurrentUserId(request)
       const [baseProfile, databaseSignupPage] = await Promise.all([
-        findUserProfileBaseByUserId(serverConfig.defaultUserId),
-        listSignupRecordsByUserId(serverConfig.defaultUserId),
+        findUserProfileBaseByUserId(currentUserId),
+        listSignupRecordsByUserId(currentUserId),
       ])
 
       if (!baseProfile) {
@@ -263,7 +293,11 @@ export function createApp() {
       const mergedSignupPage = mergeSignupRecordPages(databaseSignupPage, listSignupRecords())
 
       return sendSuccess(request, reply, buildUserProfileFromBase(baseProfile, mergedSignupPage))
-    } catch {
+    } catch (error) {
+      if (error instanceof AppError) {
+        throw error
+      }
+
       return sendSuccess(request, reply, getUserProfile())
     }
   })
@@ -271,11 +305,16 @@ export function createApp() {
   app.get('/api/v1/me/message-settings', async (request, reply) => {
     try {
       // 消息设置属于配置型数据，适合优先从数据库读取。
-      const settings = await listMessageSettingsByUserId(serverConfig.defaultUserId)
+      const currentUserId = await resolveCurrentUserId(request)
+      const settings = await listMessageSettingsByUserId(currentUserId)
       return sendSuccess(request, reply, {
         settings: settings.length ? settings : getMessageSettings().settings,
       })
-    } catch {
+    } catch (error) {
+      if (error instanceof AppError) {
+        throw error
+      }
+
       return sendSuccess(request, reply, getMessageSettings())
     }
   })
@@ -306,12 +345,19 @@ export function createApp() {
 
     try {
       // 批量更新消息设置时，数据库用 upsert 保证“有则改、无则建”。
-      const nextSettings = await saveMessageSettingsByUserId(serverConfig.defaultUserId, settings)
+      const currentUserId = await resolveCurrentUserId(request)
+      const nextSettings = await saveMessageSettingsByUserId(currentUserId, settings)
       return sendSuccess(request, reply, updateMessageSettings(nextSettings))
-    } catch {
+    } catch (error) {
+      if (error instanceof AppError) {
+        throw error
+      }
+
       return sendSuccess(request, reply, updateMessageSettings(settings))
     }
   })
+
+  registerV2Routes(app)
 
   app.setErrorHandler((error, request, reply) => {
     return sendError(request, reply, error)
