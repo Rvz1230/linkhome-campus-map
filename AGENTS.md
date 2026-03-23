@@ -32,9 +32,9 @@ LinkHome 不只是一个产品项目，它也是项目主人的长期全栈学�
 
 任何重要里程碑都要同步更新相关文档：
 
-- `docs/project-memory.md`
-- `docs/decision-log.md`
-- `docs/dev-journal.md`
+- `docs/项目记忆.md`
+- `docs/技术决策日志.md`
+- `docs/开发日志.md`
 - `docs/learning/`
 
 ## 先读记忆，再读代码
@@ -42,8 +42,8 @@ LinkHome 不只是一个产品项目，它也是项目主人的长期全栈学�
 为了减少重复上下文加载、避免无意义的 token 消耗：
 
 1. 先读 `AGENTS.md`
-2. 再读 `docs/project-memory.md`
-3. 涉及技术取舍时再读 `docs/decision-log.md`
+2. 再读 `docs/项目记忆.md`
+3. 涉及技术取舍时再读 `docs/技术决策日志.md`
 4. 最后才去读最小必要代码范围
 
 优先更新项目记忆文档，而不是反复重新摸索同一段上下文。
@@ -57,11 +57,11 @@ LinkHome 不只是一个产品项目，它也是项目主人的长期全栈学�
 - 被放弃的备选方案
 - 对后续工作的影响
 
-统一写入 `docs/decision-log.md`。
+统一写入 `docs/技术决策日志.md`。
 
 ## 开发日志
 
-每完成一个有意义的里程碑，都要在 `docs/dev-journal.md` 里记录：
+每完成一个有意义的里程碑，都要在 `docs/开发日志.md` 里记录：
 
 - 日期
 - 里程碑
