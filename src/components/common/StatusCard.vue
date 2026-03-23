@@ -39,24 +39,25 @@ const toneClass = computed(() => `status-card-${props.tone}`)
 .status-card {
   display: grid;
   grid-template-columns: 10rpx 1fr;
-  gap: 18rpx;
+  gap: 16rpx;
   padding: 24rpx;
+  border-radius: var(--lh-radius-xl);
 }
 
 .status-card-info {
-  background: #f5fbfd;
+  background: var(--lh-info-light);
 }
 
 .status-card-success {
-  background: #f5fbfd;
+  background: var(--lh-success-light);
 }
 
 .status-card-warning {
-  background: #fff7f2;
+  background: var(--lh-warning-light);
 }
 
 .status-card-error {
-  background: #fff5f5;
+  background: var(--lh-danger-light);
 }
 
 .status-indicator {
@@ -67,7 +68,7 @@ const toneClass = computed(() => `status-card-${props.tone}`)
 .status-body {
   display: flex;
   flex-direction: column;
-  gap: 12rpx;
+  gap: 10rpx;
 }
 
 .status-card-warning .status-indicator {
@@ -79,7 +80,7 @@ const toneClass = computed(() => `status-card-${props.tone}`)
 }
 
 .status-title {
-  font-size: 28rpx;
+  font-size: 30rpx;
   font-weight: 700;
   color: var(--lh-text);
 }
@@ -91,8 +92,8 @@ const toneClass = computed(() => `status-card-${props.tone}`)
 }
 
 .status-action {
-  width: fit-content;
-  min-width: 200rpx;
+  align-self: flex-start;
+  min-width: 220rpx;
   margin-top: 4rpx;
 }
 </style>

@@ -10,4 +10,12 @@ export const API_ENDPOINTS = {
   mySignups: '/me/signups',
   meProfile: '/me/profile',
   messageSettings: '/me/message-settings',
+  publisherApplicationsMe: '/api/v2/publisher-applications/me',
+  publisherApplications: '/api/v2/publisher-applications',
+  publisherActivities: '/api/v2/publisher/activities',
+  publisherActivity: (activityId: string) => `/api/v2/publisher/activities/${activityId}`,
+  publisherActivitySubmit: (activityId: string) => `/api/v2/publisher/activities/${activityId}/submit`,
+  publisherActivityTakeDown: (activityId: string) => `/api/v2/publisher/activities/${activityId}/take-down`,
+  publisherActivityRestore: (activityId: string) => `/api/v2/publisher/activities/${activityId}/restore`,
+  publisherActivityDelete: (activityId: string) => `/api/v2/publisher/activities/${activityId}/delete`,
 } as const

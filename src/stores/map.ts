@@ -38,6 +38,7 @@ export const useMapStore = defineStore('map', () => {
   })
 
   function getActiveRadiusKm() {
+    // 当前激活的半径 chip 会直接影响后续地图快照查询参数。
     const radiusChip = chips.value.find((chip) => chip.active && chip.key.startsWith('radius-'))
 
     if (!radiusChip) {
@@ -67,6 +68,7 @@ export const useMapStore = defineStore('map', () => {
     lng?: number
     radiusKm?: number
   }) {
+    // 先把整包快照替换掉，再统一挑选默认选中项，避免 marker / 列表 / 详情态不同步。
     const snapshot = await fetchMapSnapshot(params)
     provider.value = snapshot.provider
     providerLabel.value = snapshot.providerLabel
@@ -76,7 +78,10 @@ export const useMapStore = defineStore('map', () => {
     chips.value = snapshot.chips
     activities.value = snapshot.activities
     pins.value = snapshot.pins
-    selectedActivityId.value = snapshot.pins[0]?.activityId ?? snapshot.activities[0]?.id ?? ''
+    const firstPinActivityId = snapshot.pins[0]?.activityId
+    const firstActivityId = snapshot.activities[0]?.id
+    selectedActivityId.value =
+      firstPinActivityId == null ? (firstActivityId == null ? '' : firstActivityId) : firstPinActivityId
     state.loaded = true
   }
 
@@ -126,6 +131,7 @@ export const useMapStore = defineStore('map', () => {
   }
 
   async function activateChip(key: string) {
+    // 半径类 chip 互斥，其它 chip 只做开关。
     const isRadiusChip = key.startsWith('radius-')
 
     chips.value = chips.value.map((chip) => {
@@ -206,6 +212,7 @@ export const useMapStore = defineStore('map', () => {
         },
       )
     } catch {
+      // 定位失败时保留可读 fallback，而不是把地图页直接打成错误页。
       fallbackMessage.value =
         '暂未获得定位权限，当前先展示校区中心附近活动。真机联调时再补 no-location / 拒绝授权状态页。'
     } finally {
@@ -214,6 +221,7 @@ export const useMapStore = defineStore('map', () => {
   }
 
   async function searchPlaces(keyword?: string) {
+    // POI 搜索既吃关键词也吃当前城市 / 定位点，保持上下文更自然。
     searchKeyword.value = typeof keyword === 'string' ? keyword : searchKeyword.value
 
     if (!searchKeyword.value.trim()) {
@@ -260,12 +268,14 @@ export const useMapStore = defineStore('map', () => {
       force?: boolean
     },
   ) {
-    const currentPoint = location.value?.point ?? viewport.value
+    const locationPoint = location.value?.point
+    const currentPoint = locationPoint == null ? viewport.value : locationPoint
     const nextPoint = {
       latitude: center.latitude,
       longitude: center.longitude,
     }
 
+    // 中心点只要变化超过很小阈值就重新查，避免拖拽抖动触发重复请求。
     if (!options.force && currentPoint && distanceKm(currentPoint, nextPoint) < 0.05) {
       return
     }
@@ -289,13 +299,16 @@ export const useMapStore = defineStore('map', () => {
       chips.value = snapshot.chips
       activities.value = snapshot.activities
       pins.value = snapshot.pins
-      selectedActivityId.value = snapshot.pins[0]?.activityId ?? snapshot.activities[0]?.id ?? ''
+      const firstPinActivityId = snapshot.pins[0]?.activityId
+      const firstActivityId = snapshot.activities[0]?.id
+      selectedActivityId.value =
+        firstPinActivityId == null ? (firstActivityId == null ? '' : firstActivityId) : firstPinActivityId
       state.loaded = true
 
       viewport.value = {
         latitude: nextPoint.latitude,
         longitude: nextPoint.longitude,
-        scale: center.scale ?? viewport.value.scale,
+        scale: center.scale == null ? viewport.value.scale : center.scale,
       }
 
       location.value = {

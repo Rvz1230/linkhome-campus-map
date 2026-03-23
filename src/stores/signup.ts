@@ -39,6 +39,7 @@ export const useSignupStore = defineStore('signup', () => {
         scheduleLabel: detail.startAt,
       })
       latestRecord.value = record
+      // 最新报名要同步进列表态，这样成功页和“我的报名”看到的都是同一条结果。
       mySignups.value = latestRecord.value ? [latestRecord.value, ...mySignups.value] : mySignups.value
       return latestRecord.value
     } catch (error) {

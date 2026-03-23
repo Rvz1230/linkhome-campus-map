@@ -1,23 +1,27 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import AppIcon from '@/components/common/AppIcon.vue'
 import { ROUTES } from '@/constants/routes'
 import { relaunchTo } from '@/utils/router'
 
-const props = withDefaults(
+withDefaults(
   defineProps<{
     title: string
     subtitle?: string
     showBack?: boolean
+    theme?: 'light' | 'dark'
   }>(),
   {
     subtitle: '',
     showBack: true,
+    theme: 'light',
   },
 )
 
 const topInset = computed(() => {
   const systemInfo = uni.getSystemInfoSync()
-  return `${systemInfo.statusBarHeight ?? 20}px`
+  const statusBarHeight = systemInfo.statusBarHeight
+  return `${statusBarHeight == null ? 20 : statusBarHeight}px`
 })
 
 function handleBack() {
@@ -33,14 +37,14 @@ function handleBack() {
 </script>
 
 <template>
-  <view class="top-nav" :style="{ paddingTop: topInset }">
+  <view class="top-nav" :class="[`top-nav--${theme}`]" :style="{ paddingTop: topInset }">
     <view class="top-nav-bar">
       <view
         class="top-nav-side top-nav-back"
         :class="{ 'top-nav-side-hidden': !showBack }"
         @tap="showBack ? handleBack() : undefined"
       >
-        <text class="top-nav-back-icon">‹</text>
+        <AppIcon class="top-nav-back-icon" name="ChevronLeft" :size="24" :color="theme === 'dark' ? '#ffffff' : '#1a2633'" />
       </view>
 
       <view class="top-nav-center">
@@ -58,11 +62,16 @@ function handleBack() {
   position: sticky;
   top: 0;
   z-index: 20;
-  margin: -40rpx -28rpx 28rpx;
+  margin: -32rpx -32rpx 28rpx;
   padding-left: 24rpx;
   padding-right: 24rpx;
-  background: rgba(247, 249, 252, 0.94);
-  backdrop-filter: blur(20px);
+  background: rgba(240, 243, 247, 0.96);
+  border-bottom: 2rpx solid rgba(26, 38, 51, 0.04);
+}
+
+.top-nav--dark {
+  background: rgba(10, 18, 16, 0.9);
+  border-bottom-color: rgba(255, 255, 255, 0.06);
 }
 
 .top-nav-bar {
@@ -82,9 +91,9 @@ function handleBack() {
 }
 
 .top-nav-back {
-  background: rgba(255, 255, 255, 0.92);
-  border: 2rpx solid rgba(19, 27, 54, 0.06);
-  box-shadow: 0 10rpx 26rpx rgba(19, 27, 54, 0.05);
+  background: rgba(255, 255, 255, 0.96);
+  border: 1rpx solid var(--lh-line);
+  box-shadow: var(--lh-shadow-soft);
 }
 
 .top-nav-side-hidden {
@@ -92,9 +101,18 @@ function handleBack() {
 }
 
 .top-nav-back-icon {
-  font-size: 42rpx;
-  line-height: 1;
-  color: var(--lh-text);
+  width: 24rpx;
+  height: 24rpx;
+}
+
+.top-nav--dark .top-nav-back {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow: none;
+}
+
+.top-nav--dark .top-nav-title {
+  color: #ffffff;
 }
 
 .top-nav-center {
@@ -105,13 +123,13 @@ function handleBack() {
 }
 
 .top-nav-title {
-  font-size: 30rpx;
+  font-size: 34rpx;
   font-weight: 700;
   color: var(--lh-text);
 }
 
 .top-nav-subtitle {
-  font-size: 18rpx;
+  font-size: 20rpx;
   color: var(--lh-text-muted);
 }
 </style>

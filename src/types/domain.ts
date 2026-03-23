@@ -1,22 +1,41 @@
+import type { LucideIconName } from '@/types/icon'
+
 export type ActivityStatus = '报名中' | '即将开始' | '名额紧张'
 export type FeedTone = 'warm' | 'forest' | 'ocean'
 export type StatusTone = 'info' | 'success' | 'warning' | 'error'
-export type SignupStatus = '待审核' | '已通过' | '已完成'
+export type SignupStatus = '待审核' | '已通过' | '已完成' | '已退款'
+
+export interface HeroStat {
+  value: string
+  label: string
+}
 
 export interface HeroBanner {
   title: string
   subtitle: string
   locationLabel: string
-  stats: string[]
+  stats: HeroStat[]
   primaryActionLabel: string
   secondaryActionLabel: string
+}
+
+export interface FeaturedBanner {
+  kicker: string
+  title: string
+  subtitle: string
+  meta: string
+  iconName: LucideIconName
+  ctaLabel: string
+  attendeeNames: string[]
+  attendeeLabel: string
+  accentColor: string
 }
 
 export interface SceneShortcut {
   id: string
   title: string
   subtitle: string
-  icon: string
+  icon: LucideIconName
   targetPath: string
   query?: Record<string, string>
 }
@@ -55,6 +74,7 @@ export interface ActivityDetail extends ActivitySummary {
 
 export interface HomeBundle {
   hero: HeroBanner
+  featured: FeaturedBanner
   scenes: SceneShortcut[]
   nearby: ActivitySummary[]
   feed: FeedItem[]

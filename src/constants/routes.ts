@@ -1,6 +1,7 @@
 export const ROUTES = {
   home: '/pages/home/index',
   map: '/pages/map/index',
+  publish: '/pages/publish/index',
   search: '/pages/search/index',
   detail: '/pages/detail/index',
   apply: '/pages/apply/index',

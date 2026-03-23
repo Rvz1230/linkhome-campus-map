@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import AppIcon from '@/components/common/AppIcon.vue'
+
 const props = withDefaults(
   defineProps<{
     title: string
@@ -29,12 +31,17 @@ function handleToggle(event: Event) {
     }
   }
 
-  emit('toggle', payload.detail?.value ?? false)
+  const value = payload.detail?.value
+  emit('toggle', value == null ? false : value)
 }
 </script>
 
 <template>
-  <view class="setting-row card-surface" @tap="props.mode === 'link' ? emit('click') : undefined">
+  <view
+    class="setting-row card-surface"
+    :class="{ 'setting-row--disabled': props.mode === 'link' && !props.clickable }"
+    @tap="props.mode === 'link' && props.clickable ? emit('click') : undefined"
+  >
     <view class="setting-content">
       <text class="setting-title">{{ title }}</text>
       <text v-if="description" class="setting-description">{{ description }}</text>
@@ -44,13 +51,13 @@ function handleToggle(event: Event) {
       v-if="props.mode === 'switch'"
       class="setting-switch"
       :checked="props.switchValue"
-      color="#1b9c85"
+      color="#10c2a8"
       @change="handleToggle"
     />
 
     <view v-else class="setting-link">
       <text class="setting-value">{{ value }}</text>
-      <text class="setting-arrow">›</text>
+      <AppIcon class="setting-arrow" name="ChevronRight" :size="18" color="#8496a5" />
     </view>
   </view>
 </template>
@@ -62,6 +69,13 @@ function handleToggle(event: Event) {
   justify-content: space-between;
   gap: 16rpx;
   padding: 24rpx;
+  border-radius: var(--lh-radius-xl);
+  background: var(--lh-card);
+  border: 1rpx solid var(--lh-line);
+}
+
+.setting-row--disabled {
+  opacity: 0.58;
 }
 
 .setting-content {
@@ -72,13 +86,13 @@ function handleToggle(event: Event) {
 }
 
 .setting-title {
-  font-size: 26rpx;
+  font-size: 28rpx;
   font-weight: 700;
   color: var(--lh-text);
 }
 
 .setting-description {
-  font-size: 20rpx;
+  font-size: 22rpx;
   line-height: 1.5;
   color: var(--lh-text-muted);
 }
@@ -91,7 +105,13 @@ function handleToggle(event: Event) {
 
 .setting-value,
 .setting-arrow {
-  font-size: 22rpx;
+  font-size: 24rpx;
+  color: var(--lh-text-muted);
+}
+
+.setting-arrow {
+  width: 18rpx;
+  height: 18rpx;
   color: var(--lh-text-muted);
 }
 </style>

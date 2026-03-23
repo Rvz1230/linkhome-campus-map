@@ -132,3 +132,113 @@ export interface UpdateMessageSettingsRequest {
 }
 
 export interface UpdateMessageSettingsResponseData extends MessageSettingsResponseData {}
+
+export type ApplicationStatusKey = 'PENDING' | 'APPROVED' | 'REJECTED'
+
+export interface StatusMeta<T extends string> {
+  key: T | 'NONE'
+  label: string
+}
+
+export interface PublisherApplicationSnapshot {
+  id: string
+  status: StatusMeta<ApplicationStatusKey>
+  subjectType: string
+  subjectName: string
+  organizationName: string
+  materials: string[]
+  publishQuota: number
+  reviewedAt: string | null
+  rejectReason: string | null
+  submittedAt: string
+  updatedAt: string
+}
+
+export interface PublisherApplicationsMeResponseData {
+  items: PublisherApplicationSnapshot[]
+  latest: PublisherApplicationSnapshot | null
+}
+
+export interface CreatePublisherApplicationRequest {
+  subjectType: string
+  subjectName: string
+  organizationName: string
+  materials: string[]
+  publishQuota: number
+}
+
+export interface CreatePublisherApplicationResponseData extends PublisherApplicationSnapshot {}
+
+export type ActivityDisplayStatusKey = 'OPENING' | 'UPCOMING' | 'LIMITED'
+export type ActivityWorkflowStatusKey = 'DRAFT' | 'PENDING_REVIEW' | 'ONLINE' | 'OFFLINE' | 'REJECTED'
+export type ActivityReviewStatusKey = 'PENDING' | 'APPROVED' | 'REJECTED'
+export type ActivityWorkflowFilterKey = 'ALL' | ActivityWorkflowStatusKey
+
+export interface PublisherActivityScheduleSnapshot {
+  id: string
+  displayLabel: string
+  startAt: string
+}
+
+export interface PublisherActivitySnapshot {
+  id: string
+  status: StatusMeta<ActivityDisplayStatusKey>
+  workflowStatus: StatusMeta<ActivityWorkflowStatusKey>
+  reviewStatus: StatusMeta<ActivityReviewStatusKey>
+  title: string
+  summary: string
+  organizerName: string
+  district: string
+  locationName: string
+  latitude: number
+  longitude: number
+  distanceKm: number
+  startLabel: string
+  signupCount: number
+  accentColor: string | null
+  feeText: string | null
+  seatsTotal: number | null
+  seatsLeft: number | null
+  hostNote: string | null
+  highlights: string[]
+  agendaItems: string[]
+  tags: string[]
+  schedules: PublisherActivityScheduleSnapshot[]
+  publisherUserId: string | null
+  publisherApplicationId: string | null
+  publishedAt: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+export interface PublisherActivitiesResponseData {
+  items: PublisherActivitySnapshot[]
+  total: number
+}
+
+export interface CreatePublisherActivityRequest {
+  title: string
+  summary: string
+  organizerName: string
+  district: string
+  locationName: string
+  latitude: number
+  longitude: number
+  distanceKm: number
+  startLabel: string
+  status: ActivityDisplayStatusKey
+  accentColor?: string | null
+  feeText?: string | null
+  seatsTotal?: number | null
+  seatsLeft?: number | null
+  hostNote?: string | null
+  highlights: string[]
+  agendaItems: string[]
+  tags: string[]
+  schedules: Array<{
+    displayLabel: string
+    startAt: string
+  }>
+}
+
+export type UpdatePublisherActivityRequest = CreatePublisherActivityRequest

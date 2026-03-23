@@ -1,10 +1,17 @@
 import { defineStore } from 'pinia'
 import { reactive, shallowRef } from 'vue'
 import { fetchHomeBundle } from '@/services/activity'
-import type { FeedItem, HeroBanner, SceneShortcut, ActivitySummary } from '@/types/domain'
+import type {
+  ActivitySummary,
+  FeedItem,
+  FeaturedBanner,
+  HeroBanner,
+  SceneShortcut,
+} from '@/types/domain'
 
 export const useHomeStore = defineStore('home', () => {
   const hero = shallowRef<HeroBanner | null>(null)
+  const featured = shallowRef<FeaturedBanner | null>(null)
   const scenes = shallowRef<SceneShortcut[]>([])
   const nearby = shallowRef<ActivitySummary[]>([])
   const feed = shallowRef<FeedItem[]>([])
@@ -25,6 +32,7 @@ export const useHomeStore = defineStore('home', () => {
     try {
       const bundle = await fetchHomeBundle()
       hero.value = bundle.hero
+      featured.value = bundle.featured
       scenes.value = bundle.scenes
       nearby.value = bundle.nearby
       feed.value = bundle.feed
@@ -38,6 +46,7 @@ export const useHomeStore = defineStore('home', () => {
 
   return {
     hero,
+    featured,
     scenes,
     nearby,
     feed,

@@ -1,7 +1,7 @@
 {
   "globalStyle": {
     "navigationStyle": "custom",
-    "backgroundColor": "#f4efe6",
+    "backgroundColor": "#f0f3f7",
     "backgroundTextStyle": "dark"
   },
   "pages": [
@@ -15,6 +15,12 @@
       "path": "pages/map/index",
       "style": {
         "navigationBarTitleText": "地图"
+      }
+    },
+    {
+      "path": "pages/publish/index",
+      "style": {
+        "navigationBarTitleText": "发布工作台"
       }
     },
     {

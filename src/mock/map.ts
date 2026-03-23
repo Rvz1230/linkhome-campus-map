@@ -46,7 +46,7 @@ export function getMapSnapshot(): MapSnapshot {
         activityId: 'act-001',
         title: '操场夜跑搭子局',
         status: '报名中',
-        accentColor: '#1b9c85',
+        accentColor: '#10c2a8',
         point: {
           latitude: 31.2862,
           longitude: 121.5031,
@@ -56,7 +56,7 @@ export function getMapSnapshot(): MapSnapshot {
         activityId: 'act-002',
         title: '旧书交换微市集',
         status: '即将开始',
-        accentColor: '#ef8b42',
+        accentColor: '#ff6b35',
         point: {
           latitude: 31.2924,
           longitude: 121.5001,

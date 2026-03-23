@@ -9,9 +9,14 @@ export interface HttpRequestOptions {
 }
 
 function buildUrl(path: string, query?: HttpRequestOptions['query']) {
-  const basePath = path.startsWith('http://') || path.startsWith('https://')
-    ? path
-    : `${APP_CONFIG.apiBaseUrl.replace(/\/$/, '')}${path.startsWith('/') ? path.slice(1) : path}`
+  if (path.startsWith('http://') || path.startsWith('https://')) {
+    return path
+  }
+
+  const normalizedPath = path.startsWith('/') ? path : `/${path}`
+  const basePath = normalizedPath.startsWith('/api/')
+    ? normalizedPath
+    : `${APP_CONFIG.apiBaseUrl.replace(/\/$/, '')}/${normalizedPath.replace(/^\//, '')}`
 
   if (!query) {
     return basePath
@@ -49,11 +54,12 @@ export async function requestJson<T>(
   })
 
   const payload = response.data
-  const statusCode = response.statusCode ?? 0
+  const statusCode = response.statusCode == null ? 0 : response.statusCode
 
   if (!payload || payload.success !== true || statusCode >= 400) {
     const errorPayload = payload as ApiErrorResponse | undefined
-    const message = errorPayload?.error?.message ?? (statusCode ? `接口请求失败（${statusCode}）` : '接口请求失败')
+    const errorMessage = errorPayload?.error?.message
+    const message = errorMessage == null ? (statusCode ? `接口请求失败（${statusCode}）` : '接口请求失败') : errorMessage
     throw new Error(message)
   }
 

@@ -5,6 +5,7 @@ import type {
   FeedItem,
   HeroBanner,
   HomeBundle,
+  FeaturedBanner,
   MessageSetting,
   SceneShortcut,
   SignupFormDraft,
@@ -13,12 +14,28 @@ import type {
 } from '@/types/domain'
 
 const hero: HeroBanner = {
-  title: '把附近的校园活动，变成今天就能出发的社交链接',
-  subtitle: '先用 mock 驱动主链路，把首页、详情、报名、我的四段体验完整串起来。',
-  locationLabel: '上海 · 杨浦',
-  stats: ['今日推荐 12 场', '附近 2km 内', '可即时报名 8 场'],
+  title: '你好，张小明 👋',
+  subtitle: '邻聚里 · 附近活动，今天就能出发',
+  locationLabel: '周四 · 4月3日 · ☀️ 22°C',
+  stats: [
+    { value: '8', label: '附近活动' },
+    { value: '2', label: '已报名' },
+    { value: '234', label: '今日参与' },
+  ],
   primaryActionLabel: '看看附近活动',
   secondaryActionLabel: '查看报名进度',
+}
+
+const featured: FeaturedBanner = {
+  kicker: '今日精选',
+  title: '春季爵士音乐会',
+  subtitle: '朝阳公园夜场特别场次',
+  meta: '今晚 19:30 · 朝阳公园 B区 · 剩余44席',
+  iconName: 'Music2',
+  ctaLabel: '立即报名',
+  attendeeNames: ['李', '王', '张'],
+  attendeeLabel: '+53人',
+  accentColor: '#10c2a8',
 }
 
 const scenes: SceneShortcut[] = [
@@ -26,14 +43,14 @@ const scenes: SceneShortcut[] = [
     id: 'scene-1',
     title: '附近热场',
     subtitle: '快速浏览 2km 内活动',
-    icon: '📍',
+    icon: 'MapPin',
     targetPath: ROUTES.map,
   },
   {
     id: 'scene-2',
     title: '社团拼桌',
     subtitle: '适合第一次破冰',
-    icon: '🪑',
+    icon: 'UsersRound',
     targetPath: ROUTES.search,
     query: {
       keyword: '社团',
@@ -43,7 +60,7 @@ const scenes: SceneShortcut[] = [
     id: 'scene-3',
     title: '运动搭子',
     subtitle: '一起约场地和时间',
-    icon: '🏸',
+    icon: 'Dumbbell',
     targetPath: ROUTES.search,
     query: {
       keyword: '运动',
@@ -53,7 +70,7 @@ const scenes: SceneShortcut[] = [
     id: 'scene-4',
     title: '周末工作坊',
     subtitle: '半天完成一场主题活动',
-    icon: '🎨',
+    icon: 'NotebookText',
     targetPath: ROUTES.search,
     query: {
       keyword: '工作坊',
@@ -74,7 +91,7 @@ const activities: ActivityDetail[] = [
     signupCount: 24,
     tags: ['低门槛', '运动社交', '女生友好'],
     status: '报名中',
-    accentColor: '#1b9c85',
+    accentColor: '#10c2a8',
     feeText: '免费',
     seatsLeft: 11,
     hostNote: '第一次来不用紧张，现场会按配速自动分组。',
@@ -93,7 +110,7 @@ const activities: ActivityDetail[] = [
     signupCount: 38,
     tags: ['文艺', '轻组织', '适合独自参加'],
     status: '即将开始',
-    accentColor: '#ef8b42',
+    accentColor: '#ff6b35',
     feeText: '免费',
     seatsLeft: 7,
     hostNote: '书上可以写一句匿名寄语，现场交换更有趣。',
@@ -124,26 +141,27 @@ const activities: ActivityDetail[] = [
 const feed: FeedItem[] = [
   {
     id: 'feed-1',
-    title: '本周值得报名',
-    description: '围绕“破冰效率高”的活动做了一轮精选，适合第一次使用邻聚。',
+    title: '春季爵士音乐会',
+    description: '今晚 19:30 · 朝阳公园 · 56人报名',
     actionLabel: '去看详情',
     tone: 'warm',
-    activityId: 'act-002',
+    activityId: 'act-001',
   },
   {
     id: 'feed-2',
-    title: '位置能力待接入',
-    description: '地图和搜索先走 mock，后续接微信定位后只替换 service 层。',
-    actionLabel: '查看地图页',
-    tone: 'ocean',
+    title: '社区晨跑打卡',
+    description: '明日 07:00 · 800m · 免费报名',
+    actionLabel: '查看地图',
+    tone: 'forest',
+    activityId: 'act-001',
   },
   {
     id: 'feed-3',
-    title: '报名成功页已预留',
-    description: '后续加订阅消息、分享和真机样式差异联调时，可以直接挂在现有链路上。',
+    title: '校园摄影散步计划',
+    description: '周日 16:00 · 2.4km · 名额紧张',
     actionLabel: '去报名',
-    tone: 'forest',
-    activityId: 'act-001',
+    tone: 'ocean',
+    activityId: 'act-003',
   },
 ]
 
@@ -183,6 +201,14 @@ let signupRecords: SignupRecord[] = [
     scheduleLabel: '周六 14:00',
     status: '已通过',
   },
+  {
+    id: 'signup-003',
+    activityId: 'act-003',
+    activityTitle: '校园摄影散步计划',
+    submittedAt: '前天 18:52',
+    scheduleLabel: '周日 16:00',
+    status: '已退款',
+  },
 ]
 
 let messageSettings: MessageSetting[] = [
@@ -209,6 +235,7 @@ let messageSettings: MessageSetting[] = [
 export function getHomeBundle(): HomeBundle {
   return {
     hero,
+    featured,
     scenes,
     nearby: activities.slice(0, 3),
     feed,
